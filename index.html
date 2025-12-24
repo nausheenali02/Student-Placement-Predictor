@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Placement Predictor</title>
+    <style>
+        :root { --bg: #f0f2f5; --card: #ffffff; --primary: #dcd6f7; --text: #424874; }
+        body { font-family: 'Segoe UI', sans-serif; background: #c2d5ed; display: flex; justify-content: center; padding: 20px; }
+        .container { background: white; margin: 100px auto; padding: 30px; border-radius: 30px; width: 100%; max-width: 500px; box-shadow: 0 10px 25px rgba(0,0,0,0.1); }
+        h2 { text-align: center; color: var(--text);font-size: 24px; }
+        label { display: block; margin-top: 10px; font-weight: bold; font-size: 1.1rem; }
+        input, select { width: 100%; padding: 10px; margin-top: 5px; border-radius: 8px; border: 1px solid #ddd; box-sizing: border-box; }
+        button { font-size: 21px;width: 100%; padding: 15px; background: #a6b1e1; border: none; border-radius: 8px; margin-top: 20px; cursor: pointer; font-weight: bold; }
+        #result { margin-top: 20px; padding: 15px; border-radius: 8px; text-align: center; font-weight: bold; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2> Student Placement Predictor</h2>
+        
+        <label>Academic Info</label>
+        <input type="number" id="cgpa" placeholder="CGPA" step="0.01">
+        <input type="number" id="marks10" placeholder="10th Marks %">
+        <input type="number" id="marks12" placeholder="12th Marks %">
+
+        <label>Stream</label>
+        <select id="stream">
+            <option value="Stream_Computer Science and Engineering">Computer Science (CSE)</option>
+            <option value="Stream_Information Technology">Information Technology (IT)</option>
+            <option value="Stream_Electronics and Communication Engineering">ECE</option>
+            <option value="Stream_Mechanical Engineering">Mechanical</option>
+            <option value="Stream_Electrical Engineering">Electrical</option>
+            </select>
+
+        <label>12th Board</label>
+        <select id="board12">
+            <option value="12th board_CBSE">CBSE</option>
+            <option value="12th board_ISC">ISC</option>
+            <option value="12th board_WBCHSE">WBCHSE</option>
+            <option value="12th board_Other state Board">Other State Board</option>
+        </select>
+
+        <label>Personal & Others</label>
+        <select id="gender"><option value="Gender_Male">Male</option><option value="Female">Female</option></select>
+        <select id="backlog"><option value="0">No Backlogs</option><option value="1">Has Backlogs</option></select>
+        <select id="intern"><option value="0">No Internship</option><option value="1">Has Internship</option></select>
+
+        <button onclick="makePrediction()">Check Probability</button>
+        <div id="result"></div>
+    </div>
+
+<script>
+        async function makePrediction() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = "Calculating...";
+
+            // ALL KEYS BELOW MUST MATCH YOUR LIST EXACTLY
+            const payload = {
+                "Cgpa": parseFloat(document.getElementById('cgpa').value) || 0,
+                "10th marks": parseFloat(document.getElementById('marks10').value) || 0,
+                "12th marks": parseFloat(document.getElementById('marks12').value) || 0,
+                "Internships(Y/N)": parseInt(document.getElementById('intern').value),
+                "any backlog?": parseInt(document.getElementById('backlog').value),
+                "Innovative Project(Y/N)": 1, 
+                "Communication level": 3,     
+                "Technical Course(Y/N)": 1    
+            };
+
+            // Reset categorical values to 0 by default (handled by Python, but good for clarity)
+            const streamValue = document.getElementById('stream').value;
+            const boardValue = document.getElementById('board12').value;
+            const genderValue = document.getElementById('gender').value;
+
+            payload[streamValue] = 1;
+            payload[boardValue] = 1;
+            if(genderValue === "Gender_Male") {
+                payload["Gender_Male"] = 1;
+            }
+
+            try {
+                const response = await fetch('http://127.0.0.1:5000/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await response.json();
+                
+                if (data.error) {
+                    resultDiv.innerHTML = "Error: " + data.error;
+                } else {
+                    resultDiv.innerHTML = `Result: ${data.status} <br> ${data.probability}`;
+                    resultDiv.style.backgroundColor = data.status === "Placed" ? "#e1f7d5" : "#ffe4e1";
+                }
+            } catch (e) { 
+                resultDiv.innerHTML = "Connection Error! Is Flask running?"; 
+            }
+        }
+    </script>
+</body>
+</html>
